@@ -106,7 +106,17 @@ GPU。权威指南列出了主模型训练、基线、缺失、请求内计算�
 | `experiments/train_wlcr_sea.py` | 多种子训练、模型选择、评估和检查点结构 |
 | `experiments/train_neural_baselines.py` | DLinear、PatchTST 和 GRU-D 对照 |
 | `experiments/audit_method_evidence.py` | 请求内计算、掩码、删除和边界审计 |
+| `experiments/serving_audit_record.py` | 单请求五成员审计记录序列化与校验 |
 | `experiments/benchmark_end_to_end_latency.py` | 匹配 CPU 延迟和模型资源大小 |
+| `experiments/benchmark_parallel_audit_latency.py` | 含完整审计记录编码的并行 CPU 推理延迟 |
+| `experiments/benchmark_gpu_audit_latency.py` | 含审计记录编码的单 GPU 与多 GPU 推理延迟 |
+| `experiments/cache_downstream_predictions.py` | 下游 PRB 规划评估的冻结预测缓存 |
+| `experiments/analyze_downstream_prb.py` | 缺失场景下的下游逐日恒定 PRB 规划代价评估 |
+| `experiments/analyze_clean_metric_intervals.py` | 清洁输入指标的小区聚类自助置信区间分析 |
+| `experiments/evaluate_rebuttal_controls.py` | 按 WAPE 重选的 DLinear、PatchTST 与静态路由对照 |
+| `experiments/evaluate_rebuttal_grud.py` | 按 WAPE 重选的 GRU-D 对照与下游 PRB 代价评估 |
+| `experiments/evaluate_rebuttal_cell_disjoint_loss.py` | 50% 严重缺失下的五折小区不重叠泛化评估 |
+| `experiments/evaluate_rebuttal_nonmidnight.py` | 非零点（12:00 与 18:00）起报的直接迁移与同起点重训评估 |
 | `Model/traffic_window_forecasting.py` | 六列 CSV 解析和请求窗口校验 |
 | `demo/model_loader.py` | 包内模型读取、完整性检查和一次性 CPU 加载 |
 | `demo/runtime.py` | 五成员推理、图片、表格、CSV 与 JSON 导出 |

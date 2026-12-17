@@ -60,6 +60,27 @@ PYTHONPATH=. python3 experiments/audit_method_evidence.py \
 PYTHONPATH=. python3 experiments/benchmark_end_to_end_latency.py
 ```
 
+## Downstream PRB planning, audit serving, and supplementary controls
+
+```bash
+PYTHONPATH=. python3 experiments/analyze_clean_metric_intervals.py
+PYTHONPATH=. python3 experiments/cache_downstream_predictions.py --stage run
+PYTHONPATH=. python3 experiments/analyze_downstream_prb.py
+PYTHONPATH=. python3 experiments/benchmark_parallel_audit_latency.py
+PYTHONPATH=. python3 experiments/benchmark_gpu_audit_latency.py
+PYTHONPATH=. python3 experiments/evaluate_rebuttal_controls.py \
+  --output artifacts/reproduction/rebuttal_20261216
+PYTHONPATH=. python3 experiments/evaluate_rebuttal_grud.py \
+  --output artifacts/reproduction/rebuttal_20261216_grud --devices 0,1
+PYTHONPATH=. python3 experiments/evaluate_rebuttal_cell_disjoint_loss.py \
+  --device 0 --output artifacts/reproduction/rebuttal_20261216_cell_disjoint_loss
+PYTHONPATH=. python3 experiments/evaluate_rebuttal_nonmidnight.py \
+  --devices 0,1 --output artifacts/reproduction/rebuttal_20261216_nonmidnight
+```
+
+`experiments/serving_audit_record.py` defines the compact per-request five-member
+audit serialization format timed by the parallel CPU and GPU latency benchmarks.
+
 The current analysis programs read only the registered training trace
 `data/train_data.csv` and write new results under `artifacts/reproduction/`.
 They do not require or open parameter/weather context or the held-out test

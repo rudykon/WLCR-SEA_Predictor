@@ -116,7 +116,17 @@ See `REPRODUCTION.md` in the review package for the complete commands.
 | `experiments/train_wlcr_sea.py` | Multi-seed training, model selection, evaluation, checkpoint schema |
 | `experiments/train_neural_baselines.py` | DLinear, PatchTST, and GRU-D controls |
 | `experiments/audit_method_evidence.py` | Request-locality, masking, deletion, and bound audits |
+| `experiments/serving_audit_record.py` | Per-request five-member audit record serialization and verification |
 | `experiments/benchmark_end_to_end_latency.py` | Matched CPU latency and model-asset size |
+| `experiments/benchmark_parallel_audit_latency.py` | Parallel CPU latency with full audit-record encoding |
+| `experiments/benchmark_gpu_audit_latency.py` | Single-GPU and multi-GPU latency with audit-record encoding |
+| `experiments/cache_downstream_predictions.py` | Frozen matched forecast cache for downstream PRB evaluation |
+| `experiments/analyze_downstream_prb.py` | Downstream constant-day PRB planning-cost proxy evaluation |
+| `experiments/analyze_clean_metric_intervals.py` | Clean-input cell-cluster bootstrap interval analysis |
+| `experiments/evaluate_rebuttal_controls.py` | WAPE-reselected DLinear, PatchTST, and static-routing controls |
+| `experiments/evaluate_rebuttal_grud.py` | WAPE-reselected GRU-D control and downstream PRB cost evaluation |
+| `experiments/evaluate_rebuttal_cell_disjoint_loss.py` | Five-fold cell-disjoint evaluation under 50% severe missingness |
+| `experiments/evaluate_rebuttal_nonmidnight.py` | Non-midnight (12:00 and 18:00) forecast-origin evaluations |
 | `Model/traffic_window_forecasting.py` | Six-column CSV parsing and request-window validation |
 | `demo/model_loader.py` | Bundled model loading, integrity checks, one-time CPU load |
 | `demo/runtime.py` | Five-member inference, figures, tables, CSV and JSON exports |

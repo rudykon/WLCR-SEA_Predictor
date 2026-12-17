@@ -247,7 +247,17 @@ All sample and reference inputs are synthetic, not operator traffic.
 | `experiments/train_wlcr_sea.py` | Multi-seed fitting, selection, evaluation, and checkpoint format |
 | `experiments/train_neural_baselines.py` | DLinear, PatchTST, and GRU-D controls |
 | `experiments/audit_method_evidence.py` | Request-locality, masking, deletion, and envelope audits |
+| `experiments/serving_audit_record.py` | Concrete per-request five-member audit JSON serialization and verification |
 | `experiments/benchmark_end_to_end_latency.py` | Matched CPU latency and asset-size measurement |
+| `experiments/benchmark_parallel_audit_latency.py` | Parallel CPU ensemble latency with full audit-record encoding |
+| `experiments/benchmark_gpu_audit_latency.py` | Single-GPU and multi-GPU ensemble latency with audit-record encoding |
+| `experiments/cache_downstream_predictions.py` | Frozen matched prediction caching for downstream PRB analysis |
+| `experiments/analyze_downstream_prb.py` | Constant-day PRB planning-budget proxy evaluation across missingness scenarios |
+| `experiments/analyze_clean_metric_intervals.py` | Cell-cluster bootstrap intervals for clean-input paper metrics |
+| `experiments/evaluate_rebuttal_controls.py` | WAPE-reselected DLinear, PatchTST, and static-routing controls |
+| `experiments/evaluate_rebuttal_grud.py` | WAPE-reselected GRU-D control and matched PRB planning-cost evaluation |
+| `experiments/evaluate_rebuttal_cell_disjoint_loss.py` | Five-fold cell-disjoint generalization under 50% severe missingness |
+| `experiments/evaluate_rebuttal_nonmidnight.py` | Non-midnight (12:00 and 18:00) direct-transfer and origin-specific evaluations |
 | `demo/model_loader.py` | Bundled loading, SHA-256 verification, and one-time ensemble loading |
 | `demo/runtime.py` | CSV-to-ensemble inference, plots, tables, and audit exports |
 | `tests/test_hf_space_demo.py` | Public checkpoint and local Python consistency checks |
