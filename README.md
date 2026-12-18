@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Forecast one cell's next 24 hours from its own recent history, even when some telemetry is missing.</strong>
+  <strong>Auditable request-local cellular traffic forecasting under telemetry loss, built for low-compute CPU serving.</strong>
 </p>
 
 <p align="center">
@@ -16,6 +16,7 @@
 <p align="center">
   <a href="docs/index.md">Website</a> ·
   <a href="docs/local-demo.md">Local Demo</a> ·
+  <a href="paper/main.pdf">Manuscript PDF</a> ·
   <a href="MODEL_CARD.md">Model Card</a> ·
   <a href="demo/checkpoints/">Pinned Weights</a> ·
   <a href="#research-dataset">Dataset</a> ·
@@ -23,29 +24,35 @@
 </p>
 
 WLCR-SEA reads one cell's previous **336 hours × 4 traffic indicators** and
-forecasts its next **24 hours × 4 indicators**. Inference uses only the current
-cell's data and the published model weights; it does not fetch live traffic
-from other cells. The public Demo runs a five-model ensemble built from the
-same released checkpoints used for the reported results.
+forecasts its next **24 hours × 4 indicators**. Scoring is stateless and
+request-local: it uses only the current cell's values and masks, a frozen
+training prior, and shared parameters—never looking up neighboring cells or
+cached requests. The public Demo runs the same five-model ensemble (`148.8 KiB`
+total) used for the reported results.
 
 ## Why WLCR-SEA
 
-- **Uses one cell's data.** Each prediction is a sealed one-cell computation.
-  Cell identity is retained for validation and audit matching, but it is not
-  used to query another live data source.
-- **Handles missing readings.** Eight seasonal experts represent daily, weekly,
-  robust-median, trend, request-level, and frozen-prior patterns. If an expert
-  depends on unavailable history, hard masking gives it exactly zero routing
-  weight.
-- **Shows how the forecast was built.** A request can export expert values,
-  availability, routing weights, bounded residuals, checkpoint identities, and
-  range checks. Paired with the original request and pinned source revision,
-  the record supports review and replay. It explains internal allocation, not
-  causal effects or calibrated uncertainty.
+- **Single-cell isolation.** The scorer never uses cell ID as a feature or
+  lookup key and cannot query peer cells, topology, metadata, or cached
+  requests. Altering every other request leaves outputs bitwise identical
+  across 256 stratified tests.
+- **Resilience to severe telemetry loss and schedule shifts.** Eight
+  hand-auditable seasonal experts (three lags, two same-hour medians, a clipped
+  weekly trend, a window median, and a frozen training prior) are hard-masked
+  whenever supporting readings are missing. Relative lag indexing also allows
+  frozen midnight checkpoints to transfer directly to 12:00 and 18:00 start
+  times where frozen neural baselines collapse.
+- **Replayable per-member audit records.** Every response can log per-member
+  expert values, availability, sparse routing weights, bounded corrections,
+  checkpoint hashes, and envelope checks. Like a store receipt, the record
+  proves the logged numbers add up to the forecast; verifying individual
+  summaries (such as the 14-day median) directly also requires the input
+  history and masks. Routing weights explain internal allocation, not causal
+  effects or calibrated uncertainty.
 
-This is a research implementation for constrained data access and missing
-telemetry. It is not presented as a universally best forecaster or as a privacy
-system.
+This is an exploratory research implementation for constrained data access and
+missing telemetry—not a universally best clean-history forecaster and not a
+privacy system on its own.
 
 ## Method
 
@@ -55,29 +62,36 @@ system.
   </a>
 </p>
 
-First, WLCR-SEA constructs eight seasonal experts from the 336-hour request and
-each checkpoint's frozen training prior. Second, reliability-aware Entmax
-routing operates only on the available expert set, so unusable experts remain
-at zero weight. Finally, a bounded residual produces the 24-hour forecast while
-preserving a checkable envelope. The five trained models are combined by averaging
-their predictions in linear traffic space.
+First, WLCR-SEA builds eight named seasonal experts in `log1p` space from the
+336-hour request and each checkpoint's frozen `(24, 4)` training prior. Second,
+reliability-aware Entmax 1.5 routing operates exclusively over the available
+expert set, forcing unavailable experts to exact zero weight. Finally, a small
+bounded residual refines the routed baseline inside a hard checkable envelope,
+and the five members are inverse-transformed, floored, and averaged in linear
+traffic space.
 
-The full expert definitions, availability rules, and equations are on the
-[Method page](docs/guide/method.md).
+The full expert definitions, availability rules, equations, and replay
+verification boundary are on the [Method page](docs/guide/method.md).
 
 ## Evidence
 
+Across 527,760 hourly records from 736 cells in one anonymous region (727
+evaluable cells; **exploratory**, since the August 12–18 evaluation week
+informed development):
+
 | Question | Reported result |
 | --- | --- |
-| Complete history | DLinear has lower macro-indicator WAPE in the reported comparison: **0.1854** versus **0.1955** for the five-member WLCR-SEA ensemble. |
-| Severe missingness | WLCR-SEA has lower macro-indicator WAPE in all **9 prespecified comparisons** against DLinear-Aug, PatchTST-Aug, and GRU-D under the study's severe missingness settings. |
-| Audit checks | Unavailable-expert weight is **0** and reported bounded-envelope violations are **0**. |
-| CPU inference | The five-member ensemble reports **34.705 ms median / 38.684 ms P99** at batch 1 with one CPU thread; model assets total **148.8 KiB**. |
+| Clean history | DLinear achieves the lowest **macro-indicator WAPE** (**0.1854** vs. **0.1955** for WLCR-SEA); WLCR-SEA ties 73D LightGBM (0.1951). |
+| Moderate loss (20–30%) | WLCR-SEA, DLinear-Aug, and PatchTST-Aug tie (all 6/6 intervals span zero under both original and aligned WAPE selection); WLCR-SEA beats GRU-D-Direct-Aug and Static-Aug. |
+| Severe loss (50%, 4 patterns) | WLCR-SEA beats DLinear-Aug, PatchTST-Aug, and GRU-D-Direct-Aug across **12/12** macro-indicator WAPE intervals under both selection rules (**0.2196** block, **0.2460** tail, **0.2172** async., **0.2169** MCAR) and **18/18** PRB planning-cost ($C_3, C_9$) intervals (cutting $C_3$ by 2.2–9.2% and $C_9$ by 7.4–24.8% under aligned WAPE selection). |
+| Why it works (Static-Aug) | Shared seasonal experts, hard masks, and outage training supply **87.5–99.8%** of the 50%-loss macro-indicator WAPE gain (three of four severe intervals span zero vs. Static-Aug), while dynamic routing recovers **0.0051–0.0071** macro-indicator WAPE on clean and moderate days and lowers $C_3/C_9$ on clean, 50% block, and 50% async. regimes. |
+| Unseen cells & shifted starts | Five-fold cell-disjoint refits (seed 42) reach **0.1967** clean macro-indicator WAPE and win **16/16** severe neural intervals at 50% loss (prior mass 5.20–6.74%). Frozen midnight checkpoints transfer directly to **12:00 / 18:00** start times (**30/30** primary neural CIs < 0 where frozen neural baselines collapse); 5-seed refits win **15/16** severe neural CIs. |
+| Auditability | **0** unavailable-expert weight, **0** envelope violations, top-weight expert deletion hurts nearly 6× more than random deletion (+0.00595 vs. +0.00104 macro-indicator WAPE), and masking a single weekly PRB spike shifts the 5-member forecast from **9.738 to 9.185 PRBs**. |
+| Low-compute CPU serving | All five checkpoints total **148.8 KiB**. On **5 commodity CPU cores**, median batch-1 latency is **8.827 ms** prediction-only and **26.089 ms** with full JSON auditing (avg. 210.7 KiB)—faster than 1 CPU core (34.644 / 44.138 ms) and **faster than 4 Tesla P40 GPUs** (22.406 / 32.505 ms). Daily scoring of 736 cells takes **19.2 s/day** (**151.4 MiB/day**). |
 
-These results come from one anonymous region and roughly one month of data.
-They should not be treated as deployment guarantees. See [Results and
-limitations](docs/research/evidence.md)
-for the protocol, confidence intervals, missingness patterns, and scope.
+See [Results and limitations](docs/research/evidence.md) for all complete
+tables, confidence intervals, figures, and scope boundaries, or read the full
+anonymous [Manuscript PDF](paper/main.pdf).
 
 Metric labels are intentionally explicit. **Macro-indicator WAPE** computes
 WAPE separately for the four indicators and averages those values;
@@ -120,8 +134,8 @@ terms. Exact download, archive hash, and extraction commands are in
 ## Reproduce, cite, and license
 
 - **Reproduce:** follow [`REPRODUCTION.md`](REPRODUCTION.md) for inputs,
-  installation, public-checkpoint verification, tests, training, and evidence
-  generation.
+  installation, public-checkpoint verification, tests, training, supplementary
+  evaluations, and evidence generation.
 - **Cite:** author information is withheld during anonymous review. Refer to
   release `ensemble-v1` and the checksums in `demo/checkpoints/SHA256SUMS`.
   Machine-readable metadata is in [`CITATION.cff`](CITATION.cff).
